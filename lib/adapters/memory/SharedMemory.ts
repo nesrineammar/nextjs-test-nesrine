@@ -1,13 +1,41 @@
 import { Company } from "../../models/company";
 import { Operation } from "../../models/operation";
+import fs from 'fs';
+import path from 'path';
+
+const DATA_FILE = path.join(process.cwd(), 'data', 'data.json');
+
+const dataDir = path.join(process.cwd(), 'data');
+if (!fs.existsSync(dataDir)) {
+  fs.mkdirSync(dataDir, { recursive: true });
+}
 
 class InMemory {
-    companies: Company[] = [
-        { id: 1, name: "Acme Corp", indentificationNumber: "1234567890" },
-        { id: 2, name: "Globex Inc.", indentificationNumber: "0987654321" }
-    ];
-    operations: Operation[] = [
-    {
+  companies: Company[] = [];
+  operations: Operation[] = [];
+
+  constructor() {
+    this.loadFromFile();
+  }
+
+  private loadFromFile() {
+    try {
+      if (fs.existsSync(DATA_FILE)) {
+        const data = JSON.parse(fs.readFileSync(DATA_FILE, 'utf-8'));
+        
+        this.companies = data.companies || [];
+        this.operations = (data.operations || []).map((op: any) => ({
+          ...op,
+          deliveryDate: new Date(op.deliveryDate)
+        }));
+      } else {
+        
+        this.companies = [
+          { id: 1, name: "Acme Corp", indentificationNumber: "1234567890" },
+          { id: 2, name: "Globex Inc.", indentificationNumber: "0987654321" }
+        ];
+        this.operations = [
+  {
         id: 1,
         commercialName: "Operation Alpha",
         companyId: 1,
@@ -81,10 +109,33 @@ class InMemory {
     }
     ];
 
-    clear() {
-        this.operations = [];
-        this.companies = [];
+        this.saveToFile();
+      }
+    } catch (error) {
+      console.error("Error loading data:", error);
     }
+  }
+
+  saveToFile() {
+    try {
+      const data = {
+        companies: this.companies,
+        operations: this.operations.map(op => ({
+          ...op,
+          deliveryDate: op.deliveryDate.toISOString()
+        }))
+      };
+      fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
+    } catch (error) {
+      console.error("Error saving data:", error);
+    }
+  }
+
+  clear() {
+    this.operations = [];
+    this.companies = [];
+    this.saveToFile();
+  }
 }
 
 export const sharedMemory = new InMemory();

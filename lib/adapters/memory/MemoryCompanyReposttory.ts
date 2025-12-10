@@ -1,12 +1,16 @@
 import { Company } from "@/lib/models/company";
 import { ICompanyRepository } from "../../repositories/CompanyRepository";
-
+import { sharedMemory } from "./SharedMemory";
 export class MemoryCompanyRepository implements ICompanyRepository {
-    readCompanyById(id: number): Promise<Company> {
-        throw new Error("Method not implemented.");
+  async readCompanyById(id: number): Promise<Company> {
+    const company = sharedMemory.companies.find(company => company.id === id);
+    if (!company) {
+      throw new Error("Company not found");
     }
+    return company;
+  }
  
-    async readCompanies(): Promise<Company[]> {
-        return [];
-    }
+  async readCompanies(): Promise<Company[]> {
+    return sharedMemory.companies;
+  }
 }
